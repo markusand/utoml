@@ -35,8 +35,11 @@ def parse(content: str) -> dict:
         """Parse a TOML value into its Python equivalent."""
         value = value.strip()
 
-        if value.lower() in ("true", "false"):  # Parse Boolean
-            return value.lower() == "true"
+        if value in ("true", "false"):  # Parse Boolean (lowercase only, as in TOML)
+            return value == "true"
+
+        if value.lower() in ("true", "false"):  # `False` must not become a truthy string
+            raise ValueError(f"Invalid boolean: {value}")
 
         if value[0] in ('"', "'") and value[-1] == value[0]:  # Parse String
             return value[1:-1]
@@ -90,7 +93,10 @@ def parse(content: str) -> dict:
         # Handle key-value pairs
         if "=" in line:
             key, value = map(str.strip, line.split("=", 1))
-            current_section[_parse(key)] = _parse(value)
+            key = _parse(key)
+            if key in current_section:
+                raise ValueError(f"Duplicate key: {key}")
+            current_section[key] = _parse(value)
 
     return result
 
