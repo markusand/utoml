@@ -19,6 +19,29 @@ class TestTOMLParser(unittest.TestCase):
         self.assertEqual(result["bool_true"], True)
         self.assertEqual(result["bool_false"], False)
 
+    def test_boolean_is_lowercase_only(self):
+        """`True` and `tRuE` are not TOML booleans, so they raise, not become a truthy string."""
+        self.assertIs(parse("a = true")["a"], True)
+        self.assertIs(parse("a = false")["a"], False)
+        with self.assertRaises(ValueError):
+            parse("a = True")
+        with self.assertRaises(ValueError):
+            parse("a = tRuE")
+        with self.assertRaises(ValueError):
+            parse("debug = False")
+
+    def test_duplicate_key_raises(self):
+        """A key defined twice in the same table is an error, as in TOML."""
+        with self.assertRaises(ValueError):
+            parse("a = 1\na = 2")
+        with self.assertRaises(ValueError):
+            parse("[t]\nk = 1\nk = 2")
+
+    def test_same_key_in_different_tables_is_allowed(self):
+        """The same key name in different tables, or array-of-tables entries, is not a duplicate."""
+        self.assertEqual(parse("a = 1\n[t]\na = 2"), {"a": 1, "t": {"a": 2}})
+        self.assertEqual(parse("[[x]]\nk = 1\n[[x]]\nk = 2"), {"x": [{"k": 1}, {"k": 2}]})
+
     def test_string(self):
         """Parse double-quoted and single-quoted strings."""
         content = """

@@ -16,7 +16,6 @@ utoml covers a practical subset of TOML 1.0, kept small for micropython:
 
 - Escaped quotes (`\"`) inside strings are not supported.
 - Arrays and inline tables must fit on a single line.
-- Booleans are case-insensitive (`True` is accepted) and duplicate keys keep the last value instead of raising an error.
 
 ## Installation
 
