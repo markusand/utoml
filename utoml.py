@@ -68,23 +68,26 @@ def parse(content: str) -> dict:
         if not line:
             continue
 
-        # Handle array of tables: [[section]]
-        if line.startswith("[[") and line.endswith("]]"):
-            keys = line[2:-2].split(".")
-            section = result
-            for key in keys[:-1]:
-                section = section.setdefault(key, {})
-            table = {}
-            section.setdefault(keys[-1], []).append(table)
-            current_section = table
-            continue
-
-        # Handle section headers: [section.subsection]
+        # Resolve the parents of both [section] and [[section]] headers.
         if line.startswith("[") and line.endswith("]"):
+            is_array = line.startswith("[[") and line.endswith("]]")
+            path = line[2:-2] if is_array else line[1:-1]
+            keys = path.split(".")
+            name = keys.pop()
             section = result
-            for key in line[1:-1].split("."):
+            for key in keys:
                 section = section.setdefault(key, {})
-            current_section = section
+                if isinstance(section, list):
+                    # Child headers belong to the latest entry at each level.
+                    if not section or not isinstance(section[-1], dict):
+                        raise ValueError(f"Expected an array of tables for {key}")
+                    section = section[-1]
+
+            if is_array:
+                current_section = {}
+                section.setdefault(name, []).append(current_section)
+            else:
+                current_section = section.setdefault(name, {})
             continue
 
         # Handle key-value pairs
