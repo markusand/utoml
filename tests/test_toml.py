@@ -184,6 +184,32 @@ class TestTOMLParser(unittest.TestCase):
             },
         )
 
+    def test_section_in_array_of_tables(self):
+        """Attach a subsection to the most recent table in the array."""
+        content = """
+        [[fruit]]
+        name = "apple"
+        [fruit.details]
+        color = "red"
+        [[fruit]]
+        name = "banana"
+        [fruit.details]
+        color = "yellow"
+        """
+        self.assertEqual(
+            parse(content)["fruit"],
+            [
+                {"name": "apple", "details": {"color": "red"}},
+                {"name": "banana", "details": {"color": "yellow"}},
+            ],
+        )
+
+    def test_plain_array_is_not_a_table_parent(self):
+        """A child section needs an existing parent table."""
+        for value in ("[]", "[1, 2]"):
+            with self.assertRaises(ValueError):
+                parse(f"fruit = {value}\n[fruit.details]")
+
     def test_array_of_tables_mixed_value_types(self):
         """Parse [[key]] entries containing strings, integers, and booleans."""
         content = """
@@ -299,6 +325,16 @@ class TestTOMLSerializer(unittest.TestCase):
         self.assertIn('name = "Nail"', result)
         self.assertIn('color = "gray"', result)
         self.assertNotIn("[products]", result.replace("[[products]]", ""))
+
+    def test_round_trip_nested_arrays_of_tables(self):
+        """Keep child arrays separate and resolve each parent along the path."""
+        data = {
+            "fruit": [
+                {"varieties": [{"name": "gala"}, {"details": {"color": "green"}}]},
+                {"varieties": [{"name": "plantain"}]},
+            ]
+        }
+        self.assertEqual(parse(serialize(data)), data)
 
     def test_round_trip_consistency(self):
         """Test that serialize(parse(toml)) produces equivalent structure"""
